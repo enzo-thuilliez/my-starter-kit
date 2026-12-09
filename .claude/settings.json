@@ -10,6 +10,7 @@
       "Bash(pnpm test:*)",
       "Bash(pnpm exec:*)",
       "Bash(make:*)",
+      "Bash(just:*)",
       "Bash(pre-commit run:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
