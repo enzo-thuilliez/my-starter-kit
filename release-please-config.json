@@ -2,7 +2,8 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "my-starter-kit"
+      "package-name": "my-starter-kit",
+      "bump-minor-pre-major": true
     }
   }
 }
