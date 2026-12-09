@@ -39,7 +39,7 @@
 # area:* — one or more per issue, project-specific (written by /kit:kickoff)
 - name: "area:docs"
   color: 0e8a16
-  description: README, AGENTS, DECISIONS, ROADMAP
+  description: README, AGENTS, DECISIONS
 - name: "area:ci"
   color: 0e8a16
   description: GitHub Actions, Dependabot, hooks

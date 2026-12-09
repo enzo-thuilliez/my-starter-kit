@@ -7,6 +7,9 @@
 My Claude Code setup in one repo: one script installs the agent tooling on a machine,
 and one command turns an idea into a repository that is ready for agent-driven work.
 
+[![CI](https://img.shields.io/github/actions/workflow/status/enzo-thuilliez/my-starter-kit/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/enzo-thuilliez/my-starter-kit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/enzo-thuilliez/my-starter-kit?style=flat-square&color=111)](https://github.com/enzo-thuilliez/my-starter-kit/releases)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/enzo-thuilliez/my-starter-kit/badge)](https://scorecard.dev/viewer/?uri=github.com/enzo-thuilliez/my-starter-kit)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757?style=flat-square)](https://code.claude.com/docs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111?style=flat-square)](LICENSE)
 ![Stacks](https://img.shields.io/badge/templates-Python%20%7C%20Next.js%20%7C%20Rust-111?style=flat-square)
@@ -14,6 +17,8 @@ and one command turns an idea into a repository that is ready for agent-driven w
 [Why](#why) · [What's inside](#whats-inside) · [Built with it](#built-with-this-kit) · [Install](#install) · [Kickoff](#kitkickoff) · [Code intel](#kitcode-intel) · [Fork it](#fork-and-customize)
 
 </div>
+
+<!-- demo: docs/demo.gif, one sentence to an open bootstrap PR. Record it with `vhs docs/demo.tape`. -->
 
 ## Why
 
@@ -46,32 +51,48 @@ flowchart TB
 
 ## What's inside
 
+The core, installed by `install.sh` or used by every template:
+
 | Tool | What it does here | Level |
 |---|---|---|
 | **kit** (this plugin) | `/kit:kickoff` (new repo, with vetted skill and MCP suggestions from skills.sh and the MCP registry), `/kit:audit` (check a repo against the conventions), `/kit:sync` (port template updates to existing repos), `/kit:code-intel` | Global |
 | [agent-skills](https://github.com/addyosmani/agent-skills) *or* [ECC](https://github.com/affaan-m/ECC) | Engineering workflow skills (spec → plan → test → review → ship). Pick one with `--workflow` | Global |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) | Makes the agent write the least code that does the job | Global |
-| [Floorplan](https://github.com/haydenschmitty/floorplan) | Human-readable map of an app's architecture, on demand | Global |
 | [GitNexus](https://www.npmjs.com/package/gitnexus) | Code graph + impact analysis before changes (MCP, hooks) | Global + per repo |
-| [Graphify](https://github.com/safishamsi/graphify) | Graph of code **and** docs, PDFs, images | Global + per repo |
 | [Context7](https://github.com/upstash/context7) | Up-to-date library docs in context (MCP) | Global |
 | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Lets the agent drive a real browser to check the UI | Global |
-| [ccusage](https://github.com/ryoppippi/ccusage) | Measures token usage, to check what the rest actually saves | Global |
-| [promptfoo](https://github.com/promptfoo/promptfoo) | LLM evals, wired into every template | Global + per repo |
-| [pre-commit](https://pre-commit.com) | Lint, format and secret checks before each commit | Global + per repo |
-| [Langfuse](https://github.com/langfuse/langfuse) | LLM tracing in the templates; self-host with `--with-langfuse` | Per repo |
+| [just](https://github.com/casey/just) | One `just check` per repo: what agents, contributors and CI all run | Global + per repo |
+| [pre-commit](https://pre-commit.com) | Lint, format, secret and workflow checks before each commit | Global + per repo |
+| [promptfoo](https://github.com/promptfoo/promptfoo) | LLM evals and a red-team suite, wired into the LLM templates | Global + per repo |
 | [release-please](https://github.com/googleapis/release-please) | Changelog, version and release from Conventional Commits | Per repo |
+
+<details>
+<summary>Also installed, and opt-in extras</summary>
+
+| Tool | What it does here | Level |
+|---|---|---|
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | Makes the agent write the least code that does the job | Global |
+| [Floorplan](https://github.com/haydenschmitty/floorplan) | Human-readable map of an app's architecture, on demand | Global |
+| [Graphify](https://github.com/safishamsi/graphify) | Graph of code **and** docs, PDFs, images; `/kit:code-intel` picks it over GitNexus for doc-heavy repos | Global + per repo |
+| [ccusage](https://github.com/ryoppippi/ccusage) | Measures token usage, to check what the rest actually saves | Global |
+| [Langfuse](https://github.com/langfuse/langfuse) | LLM tracing in the templates; self-host with `--with-langfuse` | Per repo |
 | [OmniRoute](https://github.com/diegosouzapw/OmniRoute) | Local LLM gateway, opt-in with `--with-omniroute` | Optional |
+
+</details>
 
 **Templates** (copied by `/kit:kickoff`):
 
-- `common` — `AGENTS.md` (+ `CLAUDE.md` → `@AGENTS.md`), `DECISIONS.md` (ADRs), issue forms
+- `common` — `AGENTS.md` (+ `CLAUDE.md` → `@AGENTS.md`), `.agents/skills/` shared by every agent
+  (`.claude/skills` links to it), `DECISIONS.md` (ADRs), issue forms
   (bug, feature, task), PR template, `type:*` / `priority:*` / `area:*` labels, CODEOWNERS,
   Dependabot, SHA-pinned workflows (PR-title lint, release-please, gitleaks, label sync, an
   opt-in agent PR review driven by `AGENTS.md`), `.claude/settings.json` (agents can't push
   `main`, force-push or merge) with Claude Code hooks (block `.env` and keys; lint and run the
   related tests after each edit), a dev container, a CI check that the README diagram still
   matches the code, pre-commit with a commit-msg hook, CONTRIBUTING, SECURITY, LICENSE.
+  A `.gitattributes` (LF line endings, generated files folded in diffs).
+  Every stack has a `justfile`: `just check` runs exactly what CI runs. Security: OpenSSF
+  Scorecard, dependency review on PRs, zizmor on workflows (pre-commit), CodeQL default setup
+  and immutable releases turned on by kickoff.
 - `python` — uv, FastAPI, pydantic-settings, LiteLLM + Langfuse LLM layer (hosted or local via
   Ollama), versioned prompt files, a runtime guardrail that blocks numbers not found in the
   input data, committed OpenAPI schema, Ruff, mypy strict, pytest with coverage, Hypothesis
@@ -146,8 +167,9 @@ Run it in an empty folder, an empty GitHub repo, or a repo that already has code
 6. Gets lint, types and tests **green**, installs pre-commit, runs `/kit:code-intel`.
 7. Opens the **bootstrap PR** — you review and merge it.
 8. Sets the **About and topics**, squash-only merges, branch auto-delete, labels, and
-   **branch protection** on `main` (skipped for private repos on a free plan, which GitHub doesn't allow) (`ci-pass`, PR title and secret scan required).
-9. Creates a **v0.1 milestone** with one issue per feature.
+   a **ruleset** on `main` kept in `.github/rulesets/main.json`: PR, `ci-pass`, PR title and
+   secret scan required (skipped for private repos on a free plan, which GitHub doesn't allow).
+9. Creates a **v0.1 milestone** with one issue per feature, on a GitHub Project used as the roadmap.
 10. Leaves **releases off**: a "first release" issue explains how to turn them on
     (`gh variable set RELEASES_ENABLED --body true`) once the project actually works.
 
@@ -157,13 +179,15 @@ A Python project ends up like this:
 my-project/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/        bug · feature · task
-│   ├── workflows/             ci · evals · pr-title · release-please · secrets · labels
+│   ├── workflows/             ci · evals · pr-title · release-please · secrets · labels · scorecard · dependency-review
+│   ├── rulesets/main.json     rules for main, applied by kickoff
 │   ├── CODEOWNERS  dependabot.yml  labels.yml  pull_request_template.md
 ├── src/app/                   main.py · config.py · llm.py
 ├── tests/                     test_api.py · test_llm.py
 ├── evals/                     promptfooconfig.yaml · provider.py
 ├── AGENTS.md  CLAUDE.md  README.md  CONTRIBUTING.md  SECURITY.md  LICENSE
-├── Dockerfile  pyproject.toml  .pre-commit-config.yaml  .env.example
+├── .agents/skills/            project skills (.claude/skills links here)
+├── Dockerfile  pyproject.toml  justfile  .pre-commit-config.yaml  .env.example  .gitattributes
 └── release-please-config.json
 ```
 
@@ -181,7 +205,7 @@ notes that matter as much as code → **Graphify**. It tells you why, indexes, a
 - English everywhere.
 - Never push to `main`; issue → `type/<n>-desc` branch → PR with `Closes #n`; Conventional Commits; squash.
 - The agent opens the PR and stops. Merging is mine.
-- Tests with every change, checks green before a PR, never skip a test.
+- Tests with every change, `just check` green before a PR, never skip a test.
 - Impact analysis before refactors, Context7 for library docs.
 - Selling README, About in sync, no secrets in git.
 
@@ -200,7 +224,7 @@ notes that matter as much as code → **Graphify**. It tells you why, indexes, a
 ## Contributing
 
 Issues and PRs welcome. The kit follows its own rules: see [AGENTS.md](AGENTS.md).
-Before a PR: `claude plugin validate .` and `shellcheck install.sh scripts/*.sh templates/common/.claude/hooks/*.sh templates/common/.devcontainer/*.sh templates/privacy/scripts/*.sh`.
+Before a PR: `just check` (shellcheck, workflow lint, plugin validation, YAML/JSON, install dry run).
 
 ## License
 

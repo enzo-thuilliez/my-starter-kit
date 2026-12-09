@@ -1,0 +1,44 @@
+# Every command an agent or a contributor needs. `just` lists them; CI runs the same recipes.
+
+# List the recipes
+default:
+    @just --list
+
+# Install dependencies
+install:
+    pnpm install
+
+# Run the dev server
+dev:
+    pnpm dev
+
+# Fix lint issues and format
+fmt:
+    pnpm exec biome check --write
+
+# Lint and check formatting, without changing files
+lint:
+    pnpm lint
+
+# Type-check
+typecheck:
+    pnpm typecheck
+
+# Run the unit tests (extra arguments go to vitest)
+test *args:
+    pnpm test {{args}}
+
+# Run the Playwright end-to-end tests
+e2e:
+    pnpm test:e2e
+
+# Production build (env validation skipped, as in CI)
+build:
+    SKIP_ENV_VALIDATION=1 pnpm build
+
+# Run the LLM evals (needs the provider keys in .env)
+evals:
+    pnpm evals
+
+# Everything CI checks except e2e: run before every PR
+check: lint typecheck test build

@@ -32,7 +32,7 @@ trap 'rm -rf "$rendered"' EXIT
 # Files the kit owns. Everything else is the project's once kickoff is done.
 managed() {
   case "$1" in
-    .github/* | .claude/* | .devcontainer/* | .pre-commit-config.yaml | .editorconfig | \
+    .github/* | .claude/* | .agents/* | .devcontainer/* | .pre-commit-config.yaml | .editorconfig | \
       */.github/* | deny.toml | clippy.toml | rustfmt.toml | rust-toolchain.toml | \
       */deny.toml | */clippy.toml | */rustfmt.toml | */rust-toolchain.toml | \
       scripts/denylist-check.sh | release-please-config.json | */release-please-config.json) return 0 ;;
@@ -44,7 +44,7 @@ rows=()
 skipped=()
 while IFS= read -r rel; do
   rel="${rel#./}"
-  if [[ "$(basename "$rel")" == .gitignore ]]; then
+  if [[ "$(basename "$rel")" == .gitignore || "$(basename "$rel")" == .gitattributes ]]; then
     # Appended file: check that every kit line is present.
     if [[ -f "$target/$rel" ]]; then
       lacking="$(grep -vE '^\s*(#|$)' "$rendered/$rel" | grep -vxFf "$target/$rel" | paste -sd' ' - || true)"
@@ -59,6 +59,17 @@ while IFS= read -r rel; do
     skipped+=("$rel")
     continue
   fi
+  if [[ -L "$rendered/$rel" ]]; then
+    want="$(readlink "$rendered/$rel")"
+    if [[ -L "$target/$rel" && "$(readlink "$target/$rel")" == "$want" ]]; then
+      rows+=("| identical | \`$rel\` | link to \`$want\` |")
+    elif [[ -e "$target/$rel" ]]; then
+      rows+=("| differs | \`$rel\` | should be a link to \`$want\`: move its content there, then \`ln -s $want $rel\` |")
+    else
+      rows+=("| missing | \`$rel\` | link to \`$want\` |")
+    fi
+    continue
+  fi
   if [[ ! -e "$target/$rel" ]]; then
     rows+=("| missing | \`$rel\` | new in the kit |")
   elif cmp -s "$rendered/$rel" "$target/$rel"; then
@@ -70,7 +81,7 @@ while IFS= read -r rel; do
       diffs+=$'\n'"#### \`$rel\`"$'\n\n```diff\n'"$(diff -u --label "repo/$rel" --label "kit/$rel" "$target/$rel" "$rendered/$rel" || true)"$'\n```\n'
     fi
   fi
-done < <(cd "$rendered" && find . -type f | sort)
+done < <(cd "$rendered" && find . \( -type f -o -type l \) | sort)
 
 echo "## Template sync: $(basename "$target")"
 echo

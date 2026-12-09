@@ -106,11 +106,9 @@ Some environments block GitHub GraphQL. When a `gh issue create` / `gh pr create
 
 - **new**: `gh repo create <owner>/<name> --<public|private> --description "<pitch>"` (visibility answer), then clone it or
   `git init && git remote add origin ...` in the current folder.
-- **new** and **empty**: commit a minimal `README.md` (title + pitch), the license and
-  `.github/workflows/pr-title.yml` from `templates/common` on `main` (`chore: initial commit`)
-  and push. This is the only direct commit to `main`. The PR-title check runs on
-  `pull_request_target`, which uses the workflow on `main`: without it there, the required
-  `conventional` check never reports and the bootstrap PR stays blocked.
+- **new** and **empty**: commit a minimal `README.md` (title + pitch) and the license on `main`
+  (`chore: initial commit`) and push. This is the only direct commit to `main`; the
+  workflows arrive with the bootstrap PR, which runs them.
 - **retrofit**: nothing here.
 
 ## 5. Bootstrap issue and branch
@@ -148,7 +146,15 @@ Then:
   path filters). Merge `ci-api.yml` and `ci-web.yml` into one `ci.yml` (rename jobs `api` and
   `web`) with a single `ci-pass` that needs both, so protection keeps one check. Merge `.github/dependabot.yml` by hand (one entry per ecosystem and directory),
   and move `release-please-config.json` / `.release-please-manifest.json` to the root with one
-  package per app.
+  package per app. Add a root `justfile` so `just check` covers both apps:
+
+  ```just
+  mod api 'apps/api'
+  mod web 'apps/web'
+
+  # Everything CI checks, in both apps: run before every PR
+  check: api::check web::check
+  ```
 - **Retrofit**: for every file the script reports as skipped, merge what is missing into the
   existing file by hand. Never rewrite the project's own code or config wholesale.
 - Remove the options the spec ruled out (no LLM → see "Options to drop" in `_kit.md`).
@@ -176,7 +182,10 @@ interview), and an "Agent tooling" section when skills or MCP servers were insta
 
 1. Centered header, the same in all repos: `<div align="center">`, `# Title`, the pitch in
    bold, a badge row (CI, license, release once releases are on, one or two stack badges in
-   `style=flat-square&color=111`), a nav line of anchor links, `</div>`. Then a one-line
+   `style=flat-square&color=111`; public repos add the OpenSSF Scorecard badge,
+   `[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/OWNER/REPO/badge)](https://scorecard.dev/viewer/?uri=github.com/OWNER/REPO)`,
+   which fills in after `scorecard.yml` first runs on `main`), a nav line of anchor links ending with a **Roadmap** link to
+   the GitHub Project created in step 10, `</div>`. Then a one-line
    `> **Status:** …` quote.
 2. Screenshot/GIF placeholder line (`<!-- screenshot: add after first UI -->`) if visual.
 3. **Why** — the problem, two or three sentences.
@@ -225,6 +234,15 @@ gh api -X PATCH repos/OWNER/REPO \
   -F delete_branch_on_merge=true -f squash_merge_commit_title=PR_TITLE \
   -f squash_merge_commit_message=PR_BODY
 
+# Security: CodeQL with GitHub's default setup (no workflow file to maintain; free on public
+# repos, needs Advanced Security on private ones: skip it there), and immutable releases
+# (published tags and assets cannot be changed; releases get a signed attestation).
+# Dependabot alerts also turn on the dependency graph, which dependency-review.yml needs:
+# without it, that check fails with "Forbidden" on every PR.
+gh api -X PUT repos/OWNER/REPO/vulnerability-alerts
+gh api -X PATCH repos/OWNER/REPO/code-scanning/default-setup -f state=configured
+gh api -X PUT repos/OWNER/REPO/immutable-releases
+
 # Labels now (the label-sync workflow only runs once merged on main). First add the
 # project's area:* labels to .github/labels.yml (one per top-level module or concern,
 # e.g. area:backend, area:frontend, area:agents), then for each entry:
@@ -233,23 +251,17 @@ gh api repos/OWNER/REPO/labels -f name=NAME -f color=COLOR -f description=DESC  
 # Private repo on a free plan: GitHub offers neither branch protection nor rulesets.
 # Check `gh api users/OWNER --jq .plan.name` (or the org plan); if it is "free" and the repo
 # is private, skip this block and say so in the report. Everything else still applies.
-# Branch protection on main: PR required, CI green, linear history, no force-push.
-# Retrofit: first check `gh api repos/OWNER/REPO/rulesets`. If a ruleset already targets
-# main, add the missing checks to that ruleset (GET it by id, add entries to its
-# required_status_checks rule, PUT it back) and make sure the owner is in its bypass list
-# (`bypass_actors`: {"actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always"});
-# do not add classic protection on top. Otherwise use classic protection:
-gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - <<'JSON'
-{
-  "required_status_checks": { "strict": true, "contexts": ["ci-pass", "conventional", "gitleaks"] },
-  "enforce_admins": <false if the owner may bypass (question 14), true otherwise>,
-  "required_pull_request_reviews": null,
-  "restrictions": null,
-  "required_linear_history": true,
-  "allow_force_pushes": false,
-  "allow_deletions": false
-}
-JSON
+# Rules for main, stored in the repo as `.github/rulesets/main.json` (PR required, squash only,
+# CI green, linear history, no force-push or deletion, owner in the bypass list). The file is
+# the source of truth: change the rules there, in a PR, then apply it again.
+# If the owner answered "rules apply to everyone" (Admin bypass question), empty the bypass
+# list in the file itself before committing it (`"bypass_actors": []`), so the repo keeps
+# recording the rules that are actually applied.
+# Retrofit: `gh api repos/OWNER/REPO/rulesets` first. If a ruleset named "main" exists, update
+# it (PUT repos/OWNER/REPO/rulesets/<id> with the same file) instead of creating a second one.
+# A repo with classic protection on main: apply the ruleset, then remove the classic
+# protection (`gh api -X DELETE repos/OWNER/REPO/branches/main/protection`) once it is active.
+gh api repos/OWNER/REPO/rulesets --input .github/rulesets/main.json
 ```
 
 Some sandboxed environments refuse repository-settings writes (HTTP 403 "not permitted
@@ -257,14 +269,13 @@ through this proxy"). Then do not retry: give the user these commands as one blo
 in their own terminal, and say which ones are pending.
 
 A check added by name before it ever ran is fine through the API, but the GitHub UI only
-offers checks it has seen run once; tell the user if they will add one by hand. The
-`conventional` check runs on `pull_request_target`, which GitHub does not trigger for PRs
-opened by the Actions bot: release PRs need the owner's bypass (classic protection with
-`enforce_admins: false`, or the ruleset bypass list).
+offers checks it has seen run once; tell the user if they will add one by hand. GitHub
+does not run workflows on PRs opened with the Actions token, so release-please PRs never get
+their checks: merging them needs the owner's bypass (the ruleset's bypass list).
 
 Status check names are job names: `ci-pass` (the aggregator at the end of ci.yml, green only
 when every CI job is), `conventional` (pr-title.yml) and `gitleaks` (secrets.yml). New CI jobs
-only need adding to `ci-pass`'s `needs`, never to the protection. Reviews are not required:
+only need adding to `ci-pass`'s `needs`, never to the ruleset. Reviews are not required:
 the user merges their own PRs.
 
 ## 10. Roadmap
@@ -273,8 +284,21 @@ the user merges their own PRs.
 - One issue per v0.1 feature (Feature template fields: problem, proposal, acceptance criteria),
   attached to the milestone, labelled `type:feat` + one `priority:*` + its `area:*` labels.
   Add `good first issue` on the smallest one.
-- Write `ROADMAP.md`: a short "Done" list and a numbered "Next" list where each step names its
-  milestone and links its issues. Keep it in sync with the milestones.
+- The roadmap lives on GitHub, not in a file: milestones hold the steps, and a GitHub Project
+  shows them. There is no `ROADMAP.md`: it would duplicate the milestones and drift.
+
+  ```bash
+  # Needs the `project` token scope: if this fails with a scope error, give the user
+  # `gh auth refresh -s project`, carry on, and open a Task issue "chore: create the roadmap project".
+  N=$(gh project create --owner OWNER --title "<name> roadmap" --format json --jq .number)
+  gh project link "$N" --owner OWNER --repo OWNER/REPO
+  for url in <v0.1 issue URLs>; do gh project item-add "$N" --owner OWNER --url "$url"; done
+  gh project view "$N" --owner OWNER --format json --jq .url   # the README's Roadmap link
+  ```
+
+  `gh` cannot create views: in the report, ask the user to add one in the Project
+  (**+ New view → Roadmap**, group by **Milestone**), and to set a due date on the milestone if
+  they want it on the timeline. Later milestones (v0.2, …) get their issues added the same way.
 - One Task issue for the README screenshot once the first UI exists, if relevant.
 - One Task issue **"chore: first release"**, labelled `type:chore` + `priority:p2`, no
   milestone. Releases are off by default: the Release workflow only runs once the repository
@@ -288,7 +312,8 @@ the user merges their own PRs.
 
 Finish with: the PR link (to review and merge), a note that releases are off until the
 "first release" issue is done (and that release PRs then need the admin bypass, since
-GitHub does not run all checks on PRs opened by the Actions bot), the issues created, the secrets to add in
+GitHub does not run all checks on PRs opened by the Actions bot), the issues created, the
+roadmap Project link and the Roadmap view to add by hand, the secrets to add in
 **Settings → Secrets → Actions** if evals are used (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
 the skills and MCP servers installed (with any variable they need in `.env`), how to turn on
 the optional agent review (`AGENT_REVIEW_ENABLED=true` variable plus an `ANTHROPIC_API_KEY`

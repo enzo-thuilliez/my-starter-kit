@@ -55,8 +55,29 @@ if (( ${#missing[@]} == 0 )); then
   row PASS "Protection of \`$branch\`" "requires ci-pass, conventional, gitleaks"
 else
   row FAIL "Protection of \`$branch\`" "missing required check(s): ${missing[*]} (or protection not readable without admin)"
-  fixes+=("B='{\"required_status_checks\":{\"strict\":true,\"contexts\":[\"ci-pass\",\"conventional\",\"gitleaks\"]},\"enforce_admins\":false,\"required_pull_request_reviews\":null,\"restrictions\":null,\"required_linear_history\":true,\"allow_force_pushes\":false,\"allow_deletions\":false}'; echo \"\$B\" | gh api -X PUT repos/$repo/branches/$branch/protection --input -")
+  fixes+=("gh api repos/$repo/rulesets --input .github/rulesets/main.json  # from a clone with the kit's ruleset file")
 fi
+
+# --- Security settings -----------------------------------------------------------------
+# 204 when Dependabot alerts (and so the dependency graph) are on, 404 when off.
+if gh api "repos/$repo/vulnerability-alerts" --silent 2>/dev/null; then
+  row PASS "Dependabot alerts" "on (dependency graph available to dependency review)"
+else
+  row WARN "Dependabot alerts" "off or not readable: dependency-review.yml fails without the dependency graph"
+  fixes+=("gh api -X PUT repos/$repo/vulnerability-alerts")
+fi
+codeql="$(api "repos/$repo/code-scanning/default-setup" --jq .state || true)"
+case "$codeql" in
+  configured) row PASS "CodeQL" "default setup on" ;;
+  not-configured) row WARN "CodeQL" "off"; fixes+=("gh api -X PATCH repos/$repo/code-scanning/default-setup -f state=configured") ;;
+  *) row WARN "CodeQL" "not readable (private repo without Advanced Security, or no admin access)" ;;
+esac
+immutable="$(api "repos/$repo/immutable-releases" --jq .enabled || true)"
+case "$immutable" in
+  true) row PASS "Immutable releases" on ;;
+  false) row WARN "Immutable releases" off; fixes+=("gh api -X PUT repos/$repo/immutable-releases") ;;
+  *) row WARN "Immutable releases" "not readable" ;;
+esac
 
 # --- Labels and issues ------------------------------------------------------------------
 labels="$(api "repos/$repo/labels?per_page=100" --paginate --jq '.[].name')"
@@ -69,6 +90,9 @@ unlabeled="$(api "repos/$repo/issues?state=open&per_page=100" --paginate --jq '.
   | "#\(.number)"' | paste -sd' ' -)"
 [[ -z "$unlabeled" ]] && row PASS "Open issues labelled" "all have type:* and priority:*" ||
   row FAIL "Open issues labelled" "missing type:* or priority:*: $unlabeled"
+milestones="$(api "repos/$repo/milestones?state=open&per_page=100" --jq 'length')"
+(( ${milestones:-0} > 0 )) && row PASS "Open milestone" "$milestones" ||
+  { row WARN "Open milestone" "none: the roadmap's next step should be a milestone"; fixes+=("gh api repos/$repo/milestones -f title=v0.1"); }
 
 # --- Files ------------------------------------------------------------------------------
 has_file() {
@@ -80,7 +104,14 @@ for f in README.md LICENSE AGENTS.md CLAUDE.md CONTRIBUTING.md .github/workflows
   .github/labels.yml .claude/settings.json; do
   has_file "$f" || absent+=("$f")
 done
+if [[ "$(jq -r .private <<<"$meta")" == false ]]; then
+  for f in .github/workflows/scorecard.yml .github/workflows/dependency-review.yml; do
+    has_file "$f" || absent+=("$f")
+  done
+fi
 (( ${#absent[@]} == 0 )) && row PASS "Kit files" present || row FAIL "Kit files" "missing: ${absent[*]}"
+has_file .gitattributes && row PASS ".gitattributes" present ||
+  row WARN ".gitattributes" "missing: line endings and generated files unmarked (/kit:sync adds it)"
 if has_file .pre-commit-config.yaml || has_file .husky || has_file commitlint.config.js || has_file commitlint.config.mjs; then
   row PASS "Commit-msg hook" "configured"
 else
@@ -95,28 +126,28 @@ if [[ -n "$clone" ]]; then
   unpinned="$(git -C "$clone" grep -nE '^\s*-?\s*uses:\s*[^./]' -- .github | grep -vE '@[0-9a-f]{40}' | cut -d: -f1,2 | paste -sd' ' -)"
   [[ -z "$unpinned" ]] && row PASS "Actions pinned by SHA" all || row FAIL "Actions pinned by SHA" "$unpinned"
 
-  if [[ -f "$clone/ROADMAP.md" ]]; then
-    stale=()
-    while IFS= read -r line; do
-      for n in $(grep -oE '#[0-9]+' <<<"$line" | tr -d '#'); do
-        state="$(api "repos/$repo/issues/$n" --jq .state || true)"
-        if [[ "$line" == *"[ ]"* && "$state" == closed ]]; then stale+=("#$n done but unchecked"); fi
-        if [[ "$line" == *"[x]"* && "$state" == open ]]; then stale+=("#$n checked but open"); fi
-      done
-    done < <(awk '/^[[:space:]]*[-*] \[( |x)\]/ { if (item) print item; item = $0; next }
-                  /^[[:space:]]+[^[:space:]-*]/ && item { item = item " " $0; next }
-                  { if (item) print item; item = "" }
-                  END { if (item) print item }' "$clone/ROADMAP.md")
-    (( ${#stale[@]} == 0 )) && row PASS "ROADMAP matches issues" ok || row FAIL "ROADMAP matches issues" "${stale[*]}"
+  if [[ -L "$clone/.claude/skills" && "$(readlink "$clone/.claude/skills")" == ../.agents/skills && -d "$clone/.agents/skills" ]]; then
+    row PASS "Skills folder" "\`.agents/skills\`, linked from \`.claude/skills\`"
+  elif [[ -d "$clone/.claude/skills" && ! -L "$clone/.claude/skills" ]]; then
+    row WARN "Skills folder" "skills in \`.claude/skills\`: \`mkdir -p .agents && git mv .claude/skills .agents/skills && ln -s ../.agents/skills .claude/skills\`"
   else
-    row WARN "ROADMAP matches issues" "no ROADMAP.md"
+    row WARN "Skills folder" "no \`.agents/skills\`: \`mkdir -p .agents/skills .claude && touch .agents/skills/.gitkeep && ln -s ../.agents/skills .claude/skills\`"
+  fi
+
+  if [[ -f "$clone/ROADMAP.md" ]]; then
+    row WARN "No ROADMAP.md" "milestones and a GitHub Project replace it: \`git rm ROADMAP.md\` in a docs PR, after moving any open item to an issue"
+  fi
+  if grep -qE 'github\.com/(users|orgs)/[^/]+/projects/[0-9]+' "$clone/README.md" 2>/dev/null; then
+    row PASS "Roadmap link" "README links a GitHub Project"
+  else
+    row WARN "Roadmap link" "README has no link to a GitHub Project (see /kit:kickoff step 10)"
   fi
 
   french="$(LC_ALL=C.UTF-8 git -C "$clone" grep -lIP '[àâçéèêëîïôùûœ]' -- . ':!*.lock' ':!*lock.json' ':!*lock.yaml' ':!*.svg' 2>/dev/null | head -5 | paste -sd' ' -)"
   [[ -z "$french" ]] && row PASS "English only" "no accented text" ||
     row WARN "English only" "accented text in: $french (fine if intended, e.g. a UI glossary)"
 else
-  row WARN "Local checks" "pass a local clone to check pinning, ROADMAP and language"
+  row WARN "Local checks" "pass a local clone to check pinning, skills, roadmap link and language"
 fi
 
 # --- CI and Dependabot ------------------------------------------------------------------

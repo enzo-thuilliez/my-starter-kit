@@ -15,38 +15,43 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+
+        with:
+
+          just-version: 1.59.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      # Latest on purpose: the plugin must validate against the Claude Code users run.
+      - name: Install Claude Code (for plugin validation)
+        run: npm install -g @anthropic-ai/claude-code # zizmor: ignore[adhoc-packages]
+
+      # Same recipes as `just check` locally (justfile).
       - name: Shellcheck
-        run: shellcheck install.sh scripts/*.sh templates/common/.claude/hooks/*.sh templates/common/.devcontainer/*.sh templates/privacy/scripts/*.sh
-
+        run: just shellcheck
+      - name: Workflows (actionlint, zizmor)
+        run: just workflows
       - name: Validate plugin and marketplace
-        run: |
-          npm install -g @anthropic-ai/claude-code
-          claude plugin validate .
-
+        run: just validate
       - name: README diagram checker
-        run: python3 templates/common/.github/scripts/check-diagram.py --self-test
+        run: just diagram
       - name: Validate YAML and JSON
-        run: |
-          python3 - <<'PY'
-          import json, pathlib, yaml
-          files = [p for p in pathlib.Path(".").rglob("*") if p.is_file() and ".git" not in p.parts]
-          for p in files:
-              if p.suffix in (".yml", ".yaml"):
-                  yaml.safe_load(p.read_text())
-              elif p.suffix == ".json" and "{{" not in p.read_text():
-                  json.loads(p.read_text())
-          print("ok")
-          PY
-
+        run: just parse
       - name: install.sh dry run
-        run: ./install.sh --dry-run --with-omniroute --windows-too
+        run: just dry-run
 
   python-template:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.59.0
       - name: Instantiate and test the Python template
         run: |
           T="$RUNNER_TEMP/demo"
@@ -57,7 +62,7 @@ jobs:
           echo "# demo" > README.md
           uv lock && uv sync
           uv run python -m app.schema
-          uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+          just check
       - name: Dependency audit (same command as the template CI)
         run: |
           cd "$RUNNER_TEMP/demo"
@@ -65,14 +70,21 @@ jobs:
           uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --disable-pip --progress-spinner off
       - name: Claude Code hooks
         run: scripts/check-hooks.sh "$RUNNER_TEMP/demo"
+      - name: Skills folder is shared with Claude Code
+        run: test "$(readlink "$RUNNER_TEMP/demo/.claude/skills")" = ../.agents/skills
 
   rust-template:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           components: rustfmt, clippy
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.59.0
       - name: Instantiate and test the Rust template
         env:
           RUSTFLAGS: -D warnings
@@ -83,9 +95,7 @@ jobs:
             --var OWNER=demo --var AUTHOR=Demo --var YEAR=2026
           cd "$T"
           echo "# demo" > README.md
-          cargo fmt --all --check
-          cargo clippy --all-targets --all-features
-          cargo test
+          just check
 
   # The one check branch protection requires: green only if every job above is.
   ci-pass:

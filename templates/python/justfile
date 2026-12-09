@@ -1,0 +1,42 @@
+# Every command an agent or a contributor needs. `just` lists them; CI runs the same recipes.
+
+# List the recipes
+default:
+    @just --list
+
+# Install dependencies
+install:
+    uv sync
+
+# Run the API with reload
+dev:
+    uv run uvicorn app.main:app --reload
+
+# Fix lint issues and format
+fmt:
+    uv run ruff check --fix .
+    uv run ruff format .
+
+# Lint and check formatting, without changing files
+lint:
+    uv run ruff check .
+    uv run ruff format --check .
+
+# Type-check (mypy strict)
+typecheck:
+    uv run mypy
+
+# Run the tests (extra arguments go to pytest)
+test *args:
+    uv run pytest {{args}}
+
+# Regenerate openapi.json after an API change
+schema:
+    uv run python -m app.schema
+
+# Run the LLM evals (needs the provider keys in .env)
+evals:
+    uv run npx -y promptfoo@latest eval -c evals/promptfooconfig.yaml
+
+# Everything CI checks: run before every PR
+check: lint typecheck test

@@ -17,6 +17,7 @@ Global rules (git flow, quality gate, language) live in `~/.claude/CLAUDE.md`; t
 
 | Task | Command |
 |---|---|
+| All checks | `just check` |
 | Install | <!-- kickoff --> |
 | Dev server | <!-- kickoff --> |
 | Lint + format | <!-- kickoff --> |
@@ -24,7 +25,7 @@ Global rules (git flow, quality gate, language) live in `~/.claude/CLAUDE.md`; t
 | Tests | <!-- kickoff --> |
 | Evals | <!-- kickoff --> |
 
-Run lint, type-check and tests before every PR.
+Run `just check` before every PR: it is exactly what CI runs. `just` lists every recipe.
 
 ## Architecture
 
@@ -37,6 +38,12 @@ Run lint, type-check and tests before every PR.
 ## Code intelligence
 
 <!-- kickoff: written by /kit:code-intel — which graph tool this repo uses and how to refresh it. -->
+
+## Skills
+
+Project skills live in `.agents/skills/<name>/` (read by Codex, Cursor, Copilot, Gemini CLI).
+`.claude/skills` is a symlink to that folder for Claude Code: add or edit skills in
+`.agents/skills/` only, and never replace the link with a real folder.
 
 ## Out of scope for agents
 

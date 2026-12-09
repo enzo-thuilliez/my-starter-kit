@@ -29,6 +29,8 @@ Instructions for AI coding agents working **on this repository** (the kit itself
 ## Checks before opening a PR
 
 ```bash
-claude plugin validate .
-shellcheck install.sh scripts/*.sh templates/common/.claude/hooks/*.sh templates/common/.devcontainer/*.sh templates/privacy/scripts/*.sh
+just check   # shellcheck, plugin validation, YAML/JSON, diagram checker, install.sh dry run
 ```
+
+CI runs the same recipes (`justfile`), then renders the Python and Rust templates and runs
+their own `just check`.
