@@ -1,0 +1,41 @@
+# Every command an agent or a contributor needs. `just` lists them; CI runs the same recipes.
+
+# List the recipes
+default:
+    @just --list
+
+# Build (toolchain from rust-toolchain.toml)
+install:
+    cargo build
+
+# Run the CLI (arguments go to the binary; RUST_LOG=debug for traces)
+run *args:
+    cargo run -- {{args}}
+
+# Format the code
+fmt:
+    cargo fmt --all
+
+# Check formatting and run clippy, without changing files
+lint:
+    cargo fmt --all --check
+    cargo clippy --all-targets --all-features -- -D warnings
+
+# Type-check
+typecheck:
+    cargo check --all-targets
+
+# Run the tests (extra arguments go to cargo test)
+test *args:
+    cargo test --all-features {{args}}
+
+# Build the docs, failing on warnings
+doc:
+    RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+
+# Licences and advisories (cargo-deny)
+deny:
+    cargo deny check
+
+# Everything CI checks: run before every PR
+check: lint test doc

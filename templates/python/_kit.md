@@ -7,20 +7,23 @@ Not copied into the project. Read by the skill.
 ```bash
 uv lock && uv sync
 uv run python -m app.schema   # writes openapi.json (committed; a test checks it matches the code)
-uv run pytest                 # must pass before the first commit
+just check                    # must pass before the first commit
 ```
 
 ## AGENTS.md values
 
+Every command is a `just` recipe (`justfile`); `just` lists them and CI runs the same ones.
+
 | Task | Command |
 |---|---|
-| Install | `uv sync` |
-| Dev server | `uv run uvicorn app.main:app --reload` |
-| Lint + format | `uv run ruff check --fix . && uv run ruff format .` |
-| Type-check | `uv run mypy` |
-| Tests | `uv run pytest` |
-| Evals | `uv run promptfoo eval -c evals/promptfooconfig.yaml` |
-| API schema | `uv run python -m app.schema` (after any API change) |
+| All checks (before every PR) | `just check` (lint + type-check + tests) |
+| Install | `just install` (`uv sync`) |
+| Dev server | `just dev` |
+| Lint / fix + format | `just lint` / `just fmt` (Ruff) |
+| Type-check | `just typecheck` (mypy strict) |
+| Tests | `just test` (extra args go to pytest) |
+| Evals | `just evals` |
+| API schema | `just schema` (after any API change) |
 
 Stack: Python 3.12, uv, FastAPI, pydantic-settings, LiteLLM (provider-agnostic calls), Langfuse (tracing), Ruff, mypy strict, pytest, promptfoo.
 

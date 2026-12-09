@@ -17,6 +17,7 @@ Global rules (git flow, quality gate, language) live in `~/.claude/CLAUDE.md`; t
 
 | Task | Command |
 |---|---|
+| All checks | `just check` |
 | Install | <!-- kickoff --> |
 | Dev server | <!-- kickoff --> |
 | Lint + format | <!-- kickoff --> |
@@ -24,7 +25,7 @@ Global rules (git flow, quality gate, language) live in `~/.claude/CLAUDE.md`; t
 | Tests | <!-- kickoff --> |
 | Evals | <!-- kickoff --> |
 
-Run lint, type-check and tests before every PR.
+Run `just check` before every PR: it is exactly what CI runs. `just` lists every recipe.
 
 ## Architecture
 

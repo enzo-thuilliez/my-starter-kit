@@ -148,7 +148,15 @@ Then:
   path filters). Merge `ci-api.yml` and `ci-web.yml` into one `ci.yml` (rename jobs `api` and
   `web`) with a single `ci-pass` that needs both, so protection keeps one check. Merge `.github/dependabot.yml` by hand (one entry per ecosystem and directory),
   and move `release-please-config.json` / `.release-please-manifest.json` to the root with one
-  package per app.
+  package per app. Add a root `justfile` so `just check` covers both apps:
+
+  ```just
+  mod api 'apps/api'
+  mod web 'apps/web'
+
+  # Everything CI checks, in both apps: run before every PR
+  check: api::check web::check
+  ```
 - **Retrofit**: for every file the script reports as skipped, merge what is missing into the
   existing file by hand. Never rewrite the project's own code or config wholesale.
 - Remove the options the spec ruled out (no LLM → see "Options to drop" in `_kit.md`).

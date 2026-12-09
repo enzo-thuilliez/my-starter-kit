@@ -21,7 +21,7 @@ These rules apply in every repository. A repo's own `AGENTS.md` / `CLAUDE.md` wi
 ## Quality gate
 
 - New behaviour comes with tests; bug fixes come with a test that failed before the fix.
-- Run the repo's lint, type-check and tests locally before opening a PR. Use the commands in the repo's `AGENTS.md`.
+- Run the repo's lint, type-check and tests locally before opening a PR: `just check` when the repo has a `justfile`, otherwise the commands in its `AGENTS.md`.
 - Never open a PR while checks are failing, and never disable or skip a test to make CI pass.
 - Run `pre-commit run --all-files` when the repo has a `.pre-commit-config.yaml`.
 

@@ -9,6 +9,7 @@ mkdir -p "$HOME/.local/bin"
 
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 command -v pre-commit >/dev/null || uv tool install pre-commit
+command -v just >/dev/null || uv tool install rust-just
 
 if ! command -v gitleaks >/dev/null; then
   case "$(uname -m)" in

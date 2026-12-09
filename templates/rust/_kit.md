@@ -19,14 +19,17 @@ Commit `Cargo.lock` (it has a binary). Library-only crates may delete `src/main.
 
 ## AGENTS.md values
 
+Every command is a `just` recipe (`justfile`); `just` lists them and CI runs the same ones.
+
 | Task | Command |
 |---|---|
-| Install | `cargo build` (toolchain from `rust-toolchain.toml`) |
-| Run | `cargo run -- <args>` (`RUST_LOG=debug` for traces) |
-| Lint + format | `cargo fmt --all && cargo clippy --all-targets -- -D warnings` |
-| Type-check | `cargo check --all-targets` |
-| Tests | `cargo test` |
-| Supply chain | `cargo deny check` (CI runs it) |
+| All checks (before every PR) | `just check` (fmt check + clippy + tests + docs) |
+| Install | `just install` (`cargo build`, toolchain from `rust-toolchain.toml`) |
+| Run | `just run <args>` (`RUST_LOG=debug` for traces) |
+| Lint / format | `just lint` / `just fmt` |
+| Type-check | `just typecheck` |
+| Tests | `just test` |
+| Supply chain | `just deny` (CI runs cargo-deny) |
 
 Stack: Rust stable (edition 2024), clap, anyhow (binaries) + thiserror (library errors),
 tracing, clippy pedantic, cargo-deny.

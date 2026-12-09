@@ -220,6 +220,8 @@ step_clis() {
     if has "$pkg"; then ok "$pkg"; else run npm install -g "$pkg"; fi
   done
   if has pre-commit; then ok "pre-commit"; else run uv tool install pre-commit; fi
+  # just runs every repo's checks (`just check`); rust-just is its PyPI build.
+  if has just; then ok "just"; else run uv tool install rust-just; fi
 
   # gitleaks for the pre-commit hook (gitleaks-system). The apt package is too old for
   # `gitleaks git`, so install the official release binary into ~/.local/bin.

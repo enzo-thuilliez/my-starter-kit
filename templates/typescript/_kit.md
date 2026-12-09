@@ -33,18 +33,22 @@ and merge these scripts into `package.json`:
 "evals": "promptfoo eval -c evals/promptfooconfig.yaml"
 ```
 
-Verify: `pnpm lint && pnpm typecheck && pnpm test && SKIP_ENV_VALIDATION=1 pnpm build`.
+Verify: `just check`.
 
 ## AGENTS.md values
 
+Every command is a `just` recipe (`justfile`, calling the `package.json` scripts below); `just`
+lists them and CI runs the same ones.
+
 | Task | Command |
 |---|---|
-| Install | `pnpm install` |
-| Dev server | `pnpm dev` |
-| Lint + format | `pnpm lint` (fix: `pnpm exec biome check --write`) |
-| Type-check | `pnpm typecheck` |
-| Tests | `pnpm test` (e2e: `pnpm test:e2e`) |
-| Evals | `pnpm evals` |
+| All checks (before every PR) | `just check` (lint + type-check + tests + build) |
+| Install | `just install` (`pnpm install`) |
+| Dev server | `just dev` |
+| Lint / fix + format | `just lint` / `just fmt` (Biome) |
+| Type-check | `just typecheck` |
+| Tests | `just test` (e2e: `just e2e`) |
+| Evals | `just evals` |
 
 Stack: Next.js (App Router, src/), React, TypeScript, pnpm, Tailwind + shadcn/ui, Biome,
 Vercel AI SDK (Anthropic + OpenAI), Zod env validation, Langfuse via OpenTelemetry,
