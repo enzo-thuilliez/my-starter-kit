@@ -242,23 +242,17 @@ gh api repos/OWNER/REPO/labels -f name=NAME -f color=COLOR -f description=DESC  
 # Private repo on a free plan: GitHub offers neither branch protection nor rulesets.
 # Check `gh api users/OWNER --jq .plan.name` (or the org plan); if it is "free" and the repo
 # is private, skip this block and say so in the report. Everything else still applies.
-# Branch protection on main: PR required, CI green, linear history, no force-push.
-# Retrofit: first check `gh api repos/OWNER/REPO/rulesets`. If a ruleset already targets
-# main, add the missing checks to that ruleset (GET it by id, add entries to its
-# required_status_checks rule, PUT it back) and make sure the owner is in its bypass list
-# (`bypass_actors`: {"actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always"});
-# do not add classic protection on top. Otherwise use classic protection:
-gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - <<'JSON'
-{
-  "required_status_checks": { "strict": true, "contexts": ["ci-pass", "conventional", "gitleaks"] },
-  "enforce_admins": <false if the owner may bypass (question 14), true otherwise>,
-  "required_pull_request_reviews": null,
-  "restrictions": null,
-  "required_linear_history": true,
-  "allow_force_pushes": false,
-  "allow_deletions": false
-}
-JSON
+# Rules for main, stored in the repo as `.github/rulesets/main.json` (PR required, squash only,
+# CI green, linear history, no force-push or deletion, owner in the bypass list). The file is
+# the source of truth: change the rules there, in a PR, then apply it again.
+# If the owner answered "rules apply to everyone" (Admin bypass question), empty the bypass
+# list in the file itself before committing it (`"bypass_actors": []`), so the repo keeps
+# recording the rules that are actually applied.
+# Retrofit: `gh api repos/OWNER/REPO/rulesets` first. If a ruleset named "main" exists, update
+# it (PUT repos/OWNER/REPO/rulesets/<id> with the same file) instead of creating a second one.
+# A repo with classic protection on main: apply the ruleset, then remove the classic
+# protection (`gh api -X DELETE repos/OWNER/REPO/branches/main/protection`) once it is active.
+gh api repos/OWNER/REPO/rulesets --input .github/rulesets/main.json
 ```
 
 Some sandboxed environments refuse repository-settings writes (HTTP 403 "not permitted
@@ -268,12 +262,11 @@ in their own terminal, and say which ones are pending.
 A check added by name before it ever ran is fine through the API, but the GitHub UI only
 offers checks it has seen run once; tell the user if they will add one by hand. The
 `conventional` check runs on `pull_request_target`, which GitHub does not trigger for PRs
-opened by the Actions bot: release PRs need the owner's bypass (classic protection with
-`enforce_admins: false`, or the ruleset bypass list).
+opened by the Actions bot: release PRs need the owner's bypass (the ruleset's bypass list).
 
 Status check names are job names: `ci-pass` (the aggregator at the end of ci.yml, green only
 when every CI job is), `conventional` (pr-title.yml) and `gitleaks` (secrets.yml). New CI jobs
-only need adding to `ci-pass`'s `needs`, never to the protection. Reviews are not required:
+only need adding to `ci-pass`'s `needs`, never to the ruleset. Reviews are not required:
 the user merges their own PRs.
 
 ## 10. Roadmap

@@ -148,8 +148,9 @@ Run it in an empty folder, an empty GitHub repo, or a repo that already has code
 6. Gets lint, types and tests **green**, installs pre-commit, runs `/kit:code-intel`.
 7. Opens the **bootstrap PR** — you review and merge it.
 8. Sets the **About and topics**, squash-only merges, branch auto-delete, labels, and
-   **branch protection** on `main` (skipped for private repos on a free plan, which GitHub doesn't allow) (`ci-pass`, PR title and secret scan required).
-9. Creates a **v0.1 milestone** with one issue per feature.
+   a **ruleset** on `main` kept in `.github/rulesets/main.json`: PR, `ci-pass`, PR title and
+   secret scan required (skipped for private repos on a free plan, which GitHub doesn't allow).
+9. Creates a **v0.1 milestone** with one issue per feature, on a GitHub Project used as the roadmap.
 10. Leaves **releases off**: a "first release" issue explains how to turn them on
     (`gh variable set RELEASES_ENABLED --body true`) once the project actually works.
 

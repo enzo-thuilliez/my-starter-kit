@@ -55,7 +55,7 @@ if (( ${#missing[@]} == 0 )); then
   row PASS "Protection of \`$branch\`" "requires ci-pass, conventional, gitleaks"
 else
   row FAIL "Protection of \`$branch\`" "missing required check(s): ${missing[*]} (or protection not readable without admin)"
-  fixes+=("B='{\"required_status_checks\":{\"strict\":true,\"contexts\":[\"ci-pass\",\"conventional\",\"gitleaks\"]},\"enforce_admins\":false,\"required_pull_request_reviews\":null,\"restrictions\":null,\"required_linear_history\":true,\"allow_force_pushes\":false,\"allow_deletions\":false}'; echo \"\$B\" | gh api -X PUT repos/$repo/branches/$branch/protection --input -")
+  fixes+=("gh api repos/$repo/rulesets --input .github/rulesets/main.json  # from a clone with the kit's ruleset file")
 fi
 
 # --- Labels and issues ------------------------------------------------------------------
