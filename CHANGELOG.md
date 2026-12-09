@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.0](https://github.com/enzo-thuilliez/my-starter-kit/compare/my-starter-kit-v0.4.0...my-starter-kit-v0.5.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **kickoff:** replace ROADMAP.md with milestones and a GitHub Project roadmap
+
+### Features
+
+* **kickoff:** replace ROADMAP.md with milestones and a GitHub Project roadmap ([68319bb](https://github.com/enzo-thuilliez/my-starter-kit/commit/68319bb99307bf1787c54bf1e569f280bb785c65))
+* **templates:** add a justfile per stack as the single entry point for checks ([68319bb](https://github.com/enzo-thuilliez/my-starter-kit/commit/68319bb99307bf1787c54bf1e569f280bb785c65))
+* **templates:** add Scorecard, dependency review, zizmor, CodeQL and immutable releases ([68319bb](https://github.com/enzo-thuilliez/my-starter-kit/commit/68319bb99307bf1787c54bf1e569f280bb785c65))
+* **templates:** keep skills in .agents/skills, mirrored into .claude/skills ([68319bb](https://github.com/enzo-thuilliez/my-starter-kit/commit/68319bb99307bf1787c54bf1e569f280bb785c65))
+* **templates:** store main branch rules as a ruleset file ([68319bb](https://github.com/enzo-thuilliez/my-starter-kit/commit/68319bb99307bf1787c54bf1e569f280bb785c65))
+
+
+### Bug Fixes
+
+* **kickoff:** turn on Dependabot alerts so dependency review can run ([68319bb](https://github.com/enzo-thuilliez/my-starter-kit/commit/68319bb99307bf1787c54bf1e569f280bb785c65))
+* **templates:** add .gitattributes for line endings and generated files ([68319bb](https://github.com/enzo-thuilliez/my-starter-kit/commit/68319bb99307bf1787c54bf1e569f280bb785c65))
+
 ## [0.4.0](https://github.com/enzo-thuilliez/my-starter-kit/compare/my-starter-kit-v0.3.0...my-starter-kit-v0.4.0) (2026-11-11)
 
 
