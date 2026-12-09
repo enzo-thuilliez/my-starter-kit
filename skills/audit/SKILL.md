@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Check an existing GitHub repo against the kit conventions (merge settings, protection of main, labels, labelled issues, kit files, actions pinned by SHA, skills in .agents/skills, open milestone and roadmap Project link, English only, CI and Dependabot) and report pass, warn and fail with fixes. Use when the user runs /kit:audit, asks whether a repo is "clean", "up to date" or "consistent", or before /kit:sync.
+description: Check an existing GitHub repo against the kit conventions (merge settings, protection of main, CodeQL and immutable releases, labels, labelled issues, kit files, actions pinned by SHA, skills in .agents/skills, open milestone and roadmap Project link, English only, CI and Dependabot) and report pass, warn and fail with fixes. Use when the user runs /kit:audit, asks whether a repo is "clean", "up to date" or "consistent", or before /kit:sync.
 ---
 
 # Audit a repository
@@ -30,7 +30,7 @@ why it matters in a few words and give the fix:
 
 | Finding | Fix |
 |---|---|
-| Merge settings, protection, topics, default branch | The commands printed under "Commands for the owner". Give them as single-line commands (no heredoc: a copy with indented lines breaks it). Repository settings are the owner's to change. |
+| Merge settings, protection, topics, default branch, CodeQL, immutable releases | The commands printed under "Commands for the owner". Give them as single-line commands (no heredoc: a copy with indented lines breaks it). Repository settings are the owner's to change. |
 | Open issues without `type:*` / `priority:*` | Propose labels from each title (`feat:` → `type:feat`) and the milestone; apply them with `gh api` once the user agrees. |
 | Missing kit files, unpinned actions | `/kit:sync` (or one PR per kind of change). |
 | WARN "Skills folder" | The command in the detail column, in a `chore:` PR. Skills move to `.agents/skills/` so every agent reads them; `.claude/skills` becomes a link. |

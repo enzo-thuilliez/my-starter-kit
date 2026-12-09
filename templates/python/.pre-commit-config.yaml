@@ -26,6 +26,12 @@ repos:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      # Security lint for GitHub Actions workflows (template injection, leaked tokens...).
+      - id: zizmor
+        args: [--offline]
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.4.0
     hooks:

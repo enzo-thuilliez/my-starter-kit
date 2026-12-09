@@ -73,7 +73,9 @@ flowchart TB
   `main`, force-push or merge) with Claude Code hooks (block `.env` and keys; lint and run the
   related tests after each edit), a dev container, a CI check that the README diagram still
   matches the code, pre-commit with a commit-msg hook, CONTRIBUTING, SECURITY, LICENSE.
-  Every stack has a `justfile`: `just check` runs exactly what CI runs.
+  Every stack has a `justfile`: `just check` runs exactly what CI runs. Security: OpenSSF
+  Scorecard, dependency review on PRs, zizmor on workflows (pre-commit), CodeQL default setup
+  and immutable releases turned on by kickoff.
 - `python` — uv, FastAPI, pydantic-settings, LiteLLM + Langfuse LLM layer (hosted or local via
   Ollama), versioned prompt files, a runtime guardrail that blocks numbers not found in the
   input data, committed OpenAPI schema, Ruff, mypy strict, pytest with coverage, Hypothesis

@@ -10,6 +10,11 @@ default:
 shellcheck:
     shellcheck {{shell_scripts}}
 
+# Lint every workflow, templates included: actionlint (syntax, expressions) and zizmor (security)
+workflows:
+    uvx --from actionlint-py==1.7.12.25 actionlint .github/workflows/*.yml templates/*/.github/workflows/*.yml
+    uvx zizmor@1.33.1 --offline .github/workflows templates/*/.github/workflows
+
 # Validate the plugin and the marketplace manifests
 validate:
     claude plugin validate .
@@ -36,4 +41,4 @@ dry-run:
     ./install.sh --dry-run --with-omniroute --windows-too
 
 # Everything CI's `check` job runs: before every PR
-check: shellcheck validate parse diagram dry-run
+check: shellcheck workflows validate parse diagram dry-run

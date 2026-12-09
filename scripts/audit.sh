@@ -58,6 +58,20 @@ else
   fixes+=("gh api repos/$repo/rulesets --input .github/rulesets/main.json  # from a clone with the kit's ruleset file")
 fi
 
+# --- Security settings -----------------------------------------------------------------
+codeql="$(api "repos/$repo/code-scanning/default-setup" --jq .state || true)"
+case "$codeql" in
+  configured) row PASS "CodeQL" "default setup on" ;;
+  not-configured) row WARN "CodeQL" "off"; fixes+=("gh api -X PATCH repos/$repo/code-scanning/default-setup -f state=configured") ;;
+  *) row WARN "CodeQL" "not readable (private repo without Advanced Security, or no admin access)" ;;
+esac
+immutable="$(api "repos/$repo/immutable-releases" --jq .enabled || true)"
+case "$immutable" in
+  true) row PASS "Immutable releases" on ;;
+  false) row WARN "Immutable releases" off; fixes+=("gh api -X PUT repos/$repo/immutable-releases") ;;
+  *) row WARN "Immutable releases" "not readable" ;;
+esac
+
 # --- Labels and issues ------------------------------------------------------------------
 labels="$(api "repos/$repo/labels?per_page=100" --paginate --jq '.[].name')"
 for prefix in type: priority: area:; do
@@ -83,6 +97,11 @@ for f in README.md LICENSE AGENTS.md CLAUDE.md CONTRIBUTING.md .github/workflows
   .github/labels.yml .claude/settings.json; do
   has_file "$f" || absent+=("$f")
 done
+if [[ "$(jq -r .private <<<"$meta")" == false ]]; then
+  for f in .github/workflows/scorecard.yml .github/workflows/dependency-review.yml; do
+    has_file "$f" || absent+=("$f")
+  done
+fi
 (( ${#absent[@]} == 0 )) && row PASS "Kit files" present || row FAIL "Kit files" "missing: ${absent[*]}"
 if has_file .pre-commit-config.yaml || has_file .husky || has_file commitlint.config.js || has_file commitlint.config.mjs; then
   row PASS "Commit-msg hook" "configured"

@@ -106,11 +106,9 @@ Some environments block GitHub GraphQL. When a `gh issue create` / `gh pr create
 
 - **new**: `gh repo create <owner>/<name> --<public|private> --description "<pitch>"` (visibility answer), then clone it or
   `git init && git remote add origin ...` in the current folder.
-- **new** and **empty**: commit a minimal `README.md` (title + pitch), the license and
-  `.github/workflows/pr-title.yml` from `templates/common` on `main` (`chore: initial commit`)
-  and push. This is the only direct commit to `main`. The PR-title check runs on
-  `pull_request_target`, which uses the workflow on `main`: without it there, the required
-  `conventional` check never reports and the bootstrap PR stays blocked.
+- **new** and **empty**: commit a minimal `README.md` (title + pitch) and the license on `main`
+  (`chore: initial commit`) and push. This is the only direct commit to `main`; the
+  workflows arrive with the bootstrap PR, which runs them.
 - **retrofit**: nothing here.
 
 ## 5. Bootstrap issue and branch
@@ -184,7 +182,9 @@ interview), and an "Agent tooling" section when skills or MCP servers were insta
 
 1. Centered header, the same in all repos: `<div align="center">`, `# Title`, the pitch in
    bold, a badge row (CI, license, release once releases are on, one or two stack badges in
-   `style=flat-square&color=111`), a nav line of anchor links ending with a **Roadmap** link to
+   `style=flat-square&color=111`; public repos add the OpenSSF Scorecard badge,
+   `[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/OWNER/REPO/badge)](https://scorecard.dev/viewer/?uri=github.com/OWNER/REPO)`,
+   which fills in after `scorecard.yml` first runs on `main`), a nav line of anchor links ending with a **Roadmap** link to
    the GitHub Project created in step 10, `</div>`. Then a one-line
    `> **Status:** …` quote.
 2. Screenshot/GIF placeholder line (`<!-- screenshot: add after first UI -->`) if visual.
@@ -234,6 +234,12 @@ gh api -X PATCH repos/OWNER/REPO \
   -F delete_branch_on_merge=true -f squash_merge_commit_title=PR_TITLE \
   -f squash_merge_commit_message=PR_BODY
 
+# Security: CodeQL with GitHub's default setup (no workflow file to maintain; free on public
+# repos, needs Advanced Security on private ones: skip it there), and immutable releases
+# (published tags and assets cannot be changed; releases get a signed attestation).
+gh api -X PATCH repos/OWNER/REPO/code-scanning/default-setup -f state=configured
+gh api -X PUT repos/OWNER/REPO/immutable-releases
+
 # Labels now (the label-sync workflow only runs once merged on main). First add the
 # project's area:* labels to .github/labels.yml (one per top-level module or concern,
 # e.g. area:backend, area:frontend, area:agents), then for each entry:
@@ -260,9 +266,9 @@ through this proxy"). Then do not retry: give the user these commands as one blo
 in their own terminal, and say which ones are pending.
 
 A check added by name before it ever ran is fine through the API, but the GitHub UI only
-offers checks it has seen run once; tell the user if they will add one by hand. The
-`conventional` check runs on `pull_request_target`, which GitHub does not trigger for PRs
-opened by the Actions bot: release PRs need the owner's bypass (the ruleset's bypass list).
+offers checks it has seen run once; tell the user if they will add one by hand. GitHub
+does not run workflows on PRs opened with the Actions token, so release-please PRs never get
+their checks: merging them needs the owner's bypass (the ruleset's bypass list).
 
 Status check names are job names: `ci-pass` (the aggregator at the end of ci.yml, green only
 when every CI job is), `conventional` (pr-title.yml) and `gitleaks` (secrets.yml). New CI jobs
