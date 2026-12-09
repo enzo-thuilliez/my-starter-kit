@@ -69,6 +69,9 @@ unlabeled="$(api "repos/$repo/issues?state=open&per_page=100" --paginate --jq '.
   | "#\(.number)"' | paste -sd' ' -)"
 [[ -z "$unlabeled" ]] && row PASS "Open issues labelled" "all have type:* and priority:*" ||
   row FAIL "Open issues labelled" "missing type:* or priority:*: $unlabeled"
+milestones="$(api "repos/$repo/milestones?state=open&per_page=100" --jq 'length')"
+(( ${milestones:-0} > 0 )) && row PASS "Open milestone" "$milestones" ||
+  { row WARN "Open milestone" "none: the roadmap's next step should be a milestone"; fixes+=("gh api repos/$repo/milestones -f title=v0.1"); }
 
 # --- Files ------------------------------------------------------------------------------
 has_file() {
@@ -104,27 +107,19 @@ if [[ -n "$clone" ]]; then
   fi
 
   if [[ -f "$clone/ROADMAP.md" ]]; then
-    stale=()
-    while IFS= read -r line; do
-      for n in $(grep -oE '#[0-9]+' <<<"$line" | tr -d '#'); do
-        state="$(api "repos/$repo/issues/$n" --jq .state || true)"
-        if [[ "$line" == *"[ ]"* && "$state" == closed ]]; then stale+=("#$n done but unchecked"); fi
-        if [[ "$line" == *"[x]"* && "$state" == open ]]; then stale+=("#$n checked but open"); fi
-      done
-    done < <(awk '/^[[:space:]]*[-*] \[( |x)\]/ { if (item) print item; item = $0; next }
-                  /^[[:space:]]+[^[:space:]-*]/ && item { item = item " " $0; next }
-                  { if (item) print item; item = "" }
-                  END { if (item) print item }' "$clone/ROADMAP.md")
-    (( ${#stale[@]} == 0 )) && row PASS "ROADMAP matches issues" ok || row FAIL "ROADMAP matches issues" "${stale[*]}"
+    row WARN "No ROADMAP.md" "milestones and a GitHub Project replace it: \`git rm ROADMAP.md\` in a docs PR, after moving any open item to an issue"
+  fi
+  if grep -qE 'github\.com/(users|orgs)/[^/]+/projects/[0-9]+' "$clone/README.md" 2>/dev/null; then
+    row PASS "Roadmap link" "README links a GitHub Project"
   else
-    row WARN "ROADMAP matches issues" "no ROADMAP.md"
+    row WARN "Roadmap link" "README has no link to a GitHub Project (see /kit:kickoff step 10)"
   fi
 
   french="$(LC_ALL=C.UTF-8 git -C "$clone" grep -lIP '[àâçéèêëîïôùûœ]' -- . ':!*.lock' ':!*lock.json' ':!*lock.yaml' ':!*.svg' 2>/dev/null | head -5 | paste -sd' ' -)"
   [[ -z "$french" ]] && row PASS "English only" "no accented text" ||
     row WARN "English only" "accented text in: $french (fine if intended, e.g. a UI glossary)"
 else
-  row WARN "Local checks" "pass a local clone to check pinning, skills, ROADMAP and language"
+  row WARN "Local checks" "pass a local clone to check pinning, skills, roadmap link and language"
 fi
 
 # --- CI and Dependabot ------------------------------------------------------------------

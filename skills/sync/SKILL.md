@@ -11,7 +11,7 @@ what changed and ports it, file by file, through the repo's own issue → PR wor
 ## 1. Audit first
 
 Run `/kit:audit` on the repo. Fix nothing yet; it tells you which drifts matter (settings,
-labels, ROADMAP) that are not template files.
+labels, milestones, the skills folder) that are not template files.
 
 ## 2. Compare with the templates
 
