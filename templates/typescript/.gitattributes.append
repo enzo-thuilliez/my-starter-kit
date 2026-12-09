@@ -1,0 +1,5 @@
+
+# TypeScript stack: generated files.
+pnpm-lock.yaml linguist-generated
+next-env.d.ts linguist-generated
+src/api/schema.d.ts linguist-generated

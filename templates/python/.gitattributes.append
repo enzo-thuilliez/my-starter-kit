@@ -1,0 +1,5 @@
+
+# Python stack: generated files.
+openapi.json linguist-generated
+uv.lock linguist-generated
+tests/cassettes/** linguist-generated

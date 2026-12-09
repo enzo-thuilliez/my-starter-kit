@@ -44,7 +44,7 @@ rows=()
 skipped=()
 while IFS= read -r rel; do
   rel="${rel#./}"
-  if [[ "$(basename "$rel")" == .gitignore ]]; then
+  if [[ "$(basename "$rel")" == .gitignore || "$(basename "$rel")" == .gitattributes ]]; then
     # Appended file: check that every kit line is present.
     if [[ -f "$target/$rel" ]]; then
       lacking="$(grep -vE '^\s*(#|$)' "$rendered/$rel" | grep -vxFf "$target/$rel" | paste -sd' ' - || true)"

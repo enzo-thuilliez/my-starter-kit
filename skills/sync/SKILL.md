@@ -31,7 +31,7 @@ $KIT/scripts/sync.sh --target <clone> --stack common --stack <stack> --var PROJE
 ```
 
 It reports each kit-managed file as **missing**, **identical** or **differs**, and checks that
-every kit `.gitignore` entry is present. Project files (README, AGENTS.md, source, tests,
+every kit `.gitignore` and `.gitattributes` entry is present. Project files (README, AGENTS.md, source, tests,
 manifests) are never compared.
 
 ## 3. Decide, file by file
@@ -46,6 +46,9 @@ manifests) are never compared.
 - Monorepo: kickoff merged `ci-<subdir>.yml` into one `ci.yml`, so they show as missing.
   Compare their jobs with the matching jobs in `ci.yml` instead of adding the files.
 - New CI jobs go behind `ci-pass`, so branch protection still needs one check.
+- Adding `.gitattributes` (or its `eol` line) to an existing repo: commit it, then run
+  `git add --renormalize . && git status` and commit any converted files in the same PR, so
+  later diffs do not fill up with line-ending changes.
 
 ## 4. Ship it
 

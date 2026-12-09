@@ -1,0 +1,12 @@
+# Line endings: LF everywhere, so install.sh, the scripts and the template hooks keep working
+# when the kit is cloned on Windows.
+* text=auto eol=lf
+
+# Binary files: no line-ending conversion, no text diff.
+*.png binary
+*.gif binary
+*.svg binary
+
+# Generated files: folded in pull request diffs and left out of the language bar.
+CHANGELOG.md linguist-generated
+templates/python/tests/cassettes/** linguist-generated

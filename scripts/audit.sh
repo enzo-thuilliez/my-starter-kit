@@ -103,6 +103,8 @@ if [[ "$(jq -r .private <<<"$meta")" == false ]]; then
   done
 fi
 (( ${#absent[@]} == 0 )) && row PASS "Kit files" present || row FAIL "Kit files" "missing: ${absent[*]}"
+has_file .gitattributes && row PASS ".gitattributes" present ||
+  row WARN ".gitattributes" "missing: line endings and generated files unmarked (/kit:sync adds it)"
 if has_file .pre-commit-config.yaml || has_file .husky || has_file commitlint.config.js || has_file commitlint.config.mjs; then
   row PASS "Commit-msg hook" "configured"
 else

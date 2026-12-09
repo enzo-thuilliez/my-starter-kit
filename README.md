@@ -89,6 +89,7 @@ The core, installed by `install.sh` or used by every template:
   `main`, force-push or merge) with Claude Code hooks (block `.env` and keys; lint and run the
   related tests after each edit), a dev container, a CI check that the README diagram still
   matches the code, pre-commit with a commit-msg hook, CONTRIBUTING, SECURITY, LICENSE.
+  A `.gitattributes` (LF line endings, generated files folded in diffs).
   Every stack has a `justfile`: `just check` runs exactly what CI runs. Security: OpenSSF
   Scorecard, dependency review on PRs, zizmor on workflows (pre-commit), CodeQL default setup
   and immutable releases turned on by kickoff.
@@ -186,7 +187,7 @@ my-project/
 ├── evals/                     promptfooconfig.yaml · provider.py
 ├── AGENTS.md  CLAUDE.md  README.md  CONTRIBUTING.md  SECURITY.md  LICENSE
 ├── .agents/skills/            project skills (.claude/skills links here)
-├── Dockerfile  pyproject.toml  justfile  .pre-commit-config.yaml  .env.example
+├── Dockerfile  pyproject.toml  justfile  .pre-commit-config.yaml  .env.example  .gitattributes
 └── release-please-config.json
 ```
 
