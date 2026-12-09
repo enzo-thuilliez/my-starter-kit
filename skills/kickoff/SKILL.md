@@ -237,6 +237,9 @@ gh api -X PATCH repos/OWNER/REPO \
 # Security: CodeQL with GitHub's default setup (no workflow file to maintain; free on public
 # repos, needs Advanced Security on private ones: skip it there), and immutable releases
 # (published tags and assets cannot be changed; releases get a signed attestation).
+# Dependabot alerts also turn on the dependency graph, which dependency-review.yml needs:
+# without it, that check fails with "Forbidden" on every PR.
+gh api -X PUT repos/OWNER/REPO/vulnerability-alerts
 gh api -X PATCH repos/OWNER/REPO/code-scanning/default-setup -f state=configured
 gh api -X PUT repos/OWNER/REPO/immutable-releases
 

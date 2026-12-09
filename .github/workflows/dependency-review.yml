@@ -1,8 +1,9 @@
 name: Dependency review
 
 # Fails a PR that adds a dependency with a known high-severity vulnerability. Needs the
-# dependency graph: on by default for public repositories, GitHub Advanced Security for
-# private ones (the job is skipped there).
+# dependency graph, turned on with Dependabot alerts (kickoff does it; otherwise
+# `gh api -X PUT repos/OWNER/REPO/vulnerability-alerts`). Private repositories also need
+# GitHub Advanced Security, so the job is skipped there.
 on:
   pull_request:
 

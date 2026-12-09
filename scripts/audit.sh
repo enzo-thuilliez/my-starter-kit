@@ -59,6 +59,13 @@ else
 fi
 
 # --- Security settings -----------------------------------------------------------------
+# 204 when Dependabot alerts (and so the dependency graph) are on, 404 when off.
+if gh api "repos/$repo/vulnerability-alerts" --silent 2>/dev/null; then
+  row PASS "Dependabot alerts" "on (dependency graph available to dependency review)"
+else
+  row WARN "Dependabot alerts" "off or not readable: dependency-review.yml fails without the dependency graph"
+  fixes+=("gh api -X PUT repos/$repo/vulnerability-alerts")
+fi
 codeql="$(api "repos/$repo/code-scanning/default-setup" --jq .state || true)"
 case "$codeql" in
   configured) row PASS "CodeQL" "default setup on" ;;
