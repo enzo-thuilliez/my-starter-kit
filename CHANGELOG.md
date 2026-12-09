@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/enzo-thuilliez/my-starter-kit/compare/my-starter-kit-v0.5.0...my-starter-kit-v0.5.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **kickoff:** use the milestones as the roadmap instead of a GitHub Project ([#95](https://github.com/enzo-thuilliez/my-starter-kit/issues/95)) ([0c40df0](https://github.com/enzo-thuilliez/my-starter-kit/commit/0c40df0d7e81a33eeb5fe093674ce9df4611ec7c))
+
 ## [0.5.0](https://github.com/enzo-thuilliez/my-starter-kit/compare/my-starter-kit-v0.4.0...my-starter-kit-v0.5.0) (2026-12-09)
 
 
