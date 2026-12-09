@@ -135,12 +135,12 @@ if [[ -n "$clone" ]]; then
   fi
 
   if [[ -f "$clone/ROADMAP.md" ]]; then
-    row WARN "No ROADMAP.md" "milestones and a GitHub Project replace it: \`git rm ROADMAP.md\` in a docs PR, after moving any open item to an issue"
+    row WARN "No ROADMAP.md" "the milestones replace it: \`git rm ROADMAP.md\` in a docs PR, after moving any open item to an issue in a milestone"
   fi
-  if grep -qE 'github\.com/(users|orgs)/[^/]+/projects/[0-9]+' "$clone/README.md" 2>/dev/null; then
-    row PASS "Roadmap link" "README links a GitHub Project"
+  if grep -qE "github\.com/$repo/milestones" "$clone/README.md" 2>/dev/null; then
+    row PASS "Roadmap link" "README links the milestones"
   else
-    row WARN "Roadmap link" "README has no link to a GitHub Project (see /kit:kickoff step 10)"
+    row WARN "Roadmap link" "README has no link to https://github.com/$repo/milestones (the roadmap)"
   fi
 
   french="$(LC_ALL=C.UTF-8 git -C "$clone" grep -lIP '[àâçéèêëîïôùûœ]' -- . ':!*.lock' ':!*lock.json' ':!*lock.yaml' ':!*.svg' 2>/dev/null | head -5 | paste -sd' ' -)"
