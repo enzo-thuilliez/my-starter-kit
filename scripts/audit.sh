@@ -95,6 +95,14 @@ if [[ -n "$clone" ]]; then
   unpinned="$(git -C "$clone" grep -nE '^\s*-?\s*uses:\s*[^./]' -- .github | grep -vE '@[0-9a-f]{40}' | cut -d: -f1,2 | paste -sd' ' -)"
   [[ -z "$unpinned" ]] && row PASS "Actions pinned by SHA" all || row FAIL "Actions pinned by SHA" "$unpinned"
 
+  if [[ -L "$clone/.claude/skills" && "$(readlink "$clone/.claude/skills")" == ../.agents/skills && -d "$clone/.agents/skills" ]]; then
+    row PASS "Skills folder" "\`.agents/skills\`, linked from \`.claude/skills\`"
+  elif [[ -d "$clone/.claude/skills" && ! -L "$clone/.claude/skills" ]]; then
+    row WARN "Skills folder" "skills in \`.claude/skills\`: \`mkdir -p .agents && git mv .claude/skills .agents/skills && ln -s ../.agents/skills .claude/skills\`"
+  else
+    row WARN "Skills folder" "no \`.agents/skills\`: \`mkdir -p .agents/skills .claude && touch .agents/skills/.gitkeep && ln -s ../.agents/skills .claude/skills\`"
+  fi
+
   if [[ -f "$clone/ROADMAP.md" ]]; then
     stale=()
     while IFS= read -r line; do
@@ -116,7 +124,7 @@ if [[ -n "$clone" ]]; then
   [[ -z "$french" ]] && row PASS "English only" "no accented text" ||
     row WARN "English only" "accented text in: $french (fine if intended, e.g. a UI glossary)"
 else
-  row WARN "Local checks" "pass a local clone to check pinning, ROADMAP and language"
+  row WARN "Local checks" "pass a local clone to check pinning, skills, ROADMAP and language"
 fi
 
 # --- CI and Dependabot ------------------------------------------------------------------

@@ -45,10 +45,15 @@ Project scope only, versions pinned, everything committed:
 
 | Kind | Command | Lands in |
 |---|---|---|
-| Skill | `npx -y skills add <owner/repo>@<tag-or-sha> --skill <name> -a claude-code --copy -y` | `.claude/skills/<name>/` |
+| Skill | `npx -y skills add <owner/repo>@<tag-or-sha> --skill <name> -a universal --copy -y` | `.agents/skills/<name>/` + `skills-lock.json` |
 | Remote MCP | `claude mcp add --scope project --transport http <name> <url>` | `.mcp.json` |
 | npm MCP | `claude mcp add --scope project <name> -- npx -y <identifier>@<version>` | `.mcp.json` |
 | PyPI MCP | `claude mcp add --scope project <name> -- uvx <identifier>==<version>` | `.mcp.json` |
+
+Skills go to `.agents/skills/`, the folder Codex, Cursor, Copilot, Gemini CLI and the `skills`
+CLI share. Claude Code reads `.claude/skills/`, which the common template ships as a symlink to
+`../.agents/skills`, so one copy serves every agent. Commit `skills-lock.json`: it pins each
+skill's source and hash, and `npx -y skills install --frozen-lockfile` restores them.
 
 Never write a secret into `.mcp.json`: reference it as `${VAR_NAME}` (Claude Code expands
 environment variables there) and add `VAR_NAME=` to `.env.example`.

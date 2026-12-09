@@ -38,6 +38,12 @@ Run lint, type-check and tests before every PR.
 
 <!-- kickoff: written by /kit:code-intel — which graph tool this repo uses and how to refresh it. -->
 
+## Skills
+
+Project skills live in `.agents/skills/<name>/` (read by Codex, Cursor, Copilot, Gemini CLI).
+`.claude/skills` is a symlink to that folder for Claude Code: add or edit skills in
+`.agents/skills/` only, and never replace the link with a real folder.
+
 ## Out of scope for agents
 
 - Never edit generated files, lockfiles by hand, or `CHANGELOG.md` (release-please owns it).

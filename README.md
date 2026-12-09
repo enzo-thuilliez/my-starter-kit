@@ -65,7 +65,8 @@ flowchart TB
 
 **Templates** (copied by `/kit:kickoff`):
 
-- `common` — `AGENTS.md` (+ `CLAUDE.md` → `@AGENTS.md`), `DECISIONS.md` (ADRs), issue forms
+- `common` — `AGENTS.md` (+ `CLAUDE.md` → `@AGENTS.md`), `.agents/skills/` shared by every agent
+  (`.claude/skills` links to it), `DECISIONS.md` (ADRs), issue forms
   (bug, feature, task), PR template, `type:*` / `priority:*` / `area:*` labels, CODEOWNERS,
   Dependabot, SHA-pinned workflows (PR-title lint, release-please, gitleaks, label sync, an
   opt-in agent PR review driven by `AGENTS.md`), `.claude/settings.json` (agents can't push

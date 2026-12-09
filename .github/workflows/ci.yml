@@ -65,6 +65,8 @@ jobs:
           uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --disable-pip --progress-spinner off
       - name: Claude Code hooks
         run: scripts/check-hooks.sh "$RUNNER_TEMP/demo"
+      - name: Skills folder is shared with Claude Code
+        run: test "$(readlink "$RUNNER_TEMP/demo/.claude/skills")" = ../.agents/skills
 
   rust-template:
     runs-on: ubuntu-latest

@@ -8,6 +8,7 @@
 #   - Stacks are applied in the order given; later files overwrite earlier ones.
 #   - `<name>.append` files are appended to `<name>` instead of replacing it.
 #   - `_kit.md` files are notes for the skill and are never copied.
+#   - Symlinks are copied as symlinks (`.claude/skills -> ../.agents/skills`).
 #   - Only {{KEY}} placeholders passed with --var are replaced; anything else in
 #     double braces (promptfoo {{question}}, GitHub ${{ }}) is left alone.
 #   - --no-clobber (retrofit mode) never touches an existing file; conflicts are
@@ -34,7 +35,7 @@ while (( $# )); do
     --subdir)     SUBDIR="$2"; shift 2 ;;
     --var)        VARS+=("$2"); shift 2 ;;
     --no-clobber) NO_CLOBBER=1; shift ;;
-    -h|--help)    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)            echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -91,6 +92,19 @@ for entry in "${PLAN[@]}"; do
     fi
 
     dest="$TARGET/$dest_rel"
+    if [[ -L "$file" ]]; then
+      # A link to a directory: an existing real folder there is a conflict even when
+      # clobbering is allowed, since its content would have to move first.
+      if [[ -L "$dest" && "$(readlink "$dest")" == "$(readlink "$file")" ]]; then continue; fi
+      if [[ -e "$dest" || -L "$dest" ]] && { (( ! clobber_ok )) || [[ ! -L "$dest" ]]; }; then
+        CONFLICTS+=("$dest_rel (should link to $(readlink "$file"))")
+        continue
+      fi
+      mkdir -p "$(dirname "$dest")"
+      ln -sfn "$(readlink "$file")" "$dest"
+      WRITTEN+=("$dest_rel -> $(readlink "$file")")
+      continue
+    fi
     if [[ -e "$dest" ]] && (( ! clobber_ok )); then
       CONFLICTS+=("$dest_rel")
       continue
@@ -99,7 +113,7 @@ for entry in "${PLAN[@]}"; do
     cp "$file" "$dest"
     substitute "$dest"
     WRITTEN+=("$dest_rel")
-  done < <(find "$src" -type f -print0 | sort -z)
+  done < <(find "$src" \( -type f -o -type l \) -print0 | sort -z)
 done
 
 printf 'Written (%d):\n' "${#WRITTEN[@]}"
