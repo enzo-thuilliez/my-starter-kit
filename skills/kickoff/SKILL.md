@@ -185,7 +185,7 @@ interview), and an "Agent tooling" section when skills or MCP servers were insta
    `style=flat-square&color=111`; public repos add the OpenSSF Scorecard badge,
    `[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/OWNER/REPO/badge)](https://scorecard.dev/viewer/?uri=github.com/OWNER/REPO)`,
    which fills in after `scorecard.yml` first runs on `main`), a nav line of anchor links ending with a **Roadmap** link to
-   the GitHub Project created in step 10, `</div>`. Then a one-line
+   the repo's milestones page (`https://github.com/OWNER/REPO/milestones`), `</div>`. Then a one-line
    `> **Status:** …` quote.
 2. Screenshot/GIF placeholder line (`<!-- screenshot: add after first UI -->`) if visual.
 3. **Why** — the problem, two or three sentences.
@@ -284,21 +284,11 @@ the user merges their own PRs.
 - One issue per v0.1 feature (Feature template fields: problem, proposal, acceptance criteria),
   attached to the milestone, labelled `type:feat` + one `priority:*` + its `area:*` labels.
   Add `good first issue` on the smallest one.
-- The roadmap lives on GitHub, not in a file: milestones hold the steps, and a GitHub Project
-  shows them. There is no `ROADMAP.md`: it would duplicate the milestones and drift.
-
-  ```bash
-  # Needs the `project` token scope: if this fails with a scope error, give the user
-  # `gh auth refresh -s project`, carry on, and open a Task issue "chore: create the roadmap project".
-  N=$(gh project create --owner OWNER --title "<name> roadmap" --format json --jq .number)
-  gh project link "$N" --owner OWNER --repo OWNER/REPO
-  for url in <v0.1 issue URLs>; do gh project item-add "$N" --owner OWNER --url "$url"; done
-  gh project view "$N" --owner OWNER --format json --jq .url   # the README's Roadmap link
-  ```
-
-  `gh` cannot create views: in the report, ask the user to add one in the Project
-  (**+ New view → Roadmap**, group by **Milestone**), and to set a due date on the milestone if
-  they want it on the timeline. Later milestones (v0.2, …) get their issues added the same way.
+- The roadmap is the repo's milestones, in order (v0.1, v0.2, …), each with its issues:
+  `https://github.com/OWNER/REPO/milestones` is the page the README's Roadmap link points to.
+  There is no `ROADMAP.md` (it would duplicate the milestones and drift) and no GitHub Project
+  (it lives outside the repo). Give a milestone a description (its goal in one line) and,
+  if the user wants dates, a due date.
 - One Task issue for the README screenshot once the first UI exists, if relevant.
 - One Task issue **"chore: first release"**, labelled `type:chore` + `priority:p2`, no
   milestone. Releases are off by default: the Release workflow only runs once the repository
@@ -313,7 +303,7 @@ the user merges their own PRs.
 Finish with: the PR link (to review and merge), a note that releases are off until the
 "first release" issue is done (and that release PRs then need the admin bypass, since
 GitHub does not run all checks on PRs opened by the Actions bot), the issues created, the
-roadmap Project link and the Roadmap view to add by hand, the secrets to add in
+milestones page as the roadmap, the secrets to add in
 **Settings → Secrets → Actions** if evals are used (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
 the skills and MCP servers installed (with any variable they need in `.env`), how to turn on
 the optional agent review (`AGENT_REVIEW_ENABLED=true` variable plus an `ANTHROPIC_API_KEY`
